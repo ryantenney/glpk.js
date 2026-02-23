@@ -35,6 +35,7 @@ export interface Options {
         /* Called when the MIP solver finds a better integer feasible solution */
         call(result: MIPCallbackResult): void;
         solutions?: boolean; /* if true, getSolution() is available in the callback */
+        initialSolution?: { [key: string]: number }; /* warm start: variable values to inject on first GLP_IHEUR callback */
     };
 }
 
@@ -51,12 +52,14 @@ export interface Result {
 }
 
 export interface MIPCallbackResult {
-    reason: number; /* reason code (e.g. GLP_IBINGO) */
+    reason: number; /* reason code (e.g. GLP_IBINGO, GLP_IHEUR) */
     status: number;
     z: number;
     mipgap: number; /* relative MIP gap */
-    /** Returns the full solution (vars and optionally rows). Only available when solutions: true. Must be called synchronously during the callback. */
+    /** Returns the full solution (vars and optionally rows). Only available when reason is GLP_IBINGO and solutions: true. Must be called synchronously during the callback. */
     getSolution?(): { vars: { [key: string]: number }; rows?: { [key: string]: number } };
+    /** Inject a heuristic integer feasible solution. Only available when reason is GLP_IHEUR. Returns 0 if accepted, non-zero if rejected. Must be called synchronously during the callback. */
+    heurSol?(vars: { [key: string]: number }): number;
 }
 
 /** Base GLPK constants */

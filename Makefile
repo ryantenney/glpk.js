@@ -45,6 +45,7 @@ EMCC_FLAGS += -s EXPORTED_FUNCTIONS="[ \
 	'_glp_mip_row_val', \
 	'_glp_ios_reason', \
 	'_glp_ios_mip_gap', \
+	'_glp_ios_heur_sol', \
 	'_glp_write_lp', \
 	'_glp_simplex', \
 	'_free', \

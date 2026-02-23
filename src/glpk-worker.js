@@ -47,8 +47,15 @@ self.onmessage = async function (evt) {
                 case 'solve':
                     if (cb && typeof cb === 'object' && cb.mip) {
                         // MIP callback
+                        let heurInjected = false;
                         opt.cb = {
                             call: (res) => {
+                                if (res.reason === glpk.GLP_IHEUR && cb.initialSolution && !heurInjected) {
+                                    heurInjected = true;
+                                    res.heurSol(cb.initialSolution);
+                                    return;
+                                }
+                                if (res.reason !== glpk.GLP_IBINGO) return;
                                 const data = {
                                     reason: res.reason,
                                     status: res.status,

@@ -140,7 +140,7 @@ const glpk = function (wkr, flags) {
             if (cb.each) {
                 msg.cb = cb.each; // LP: iteration frequency
             } else if (cb.call) {
-                msg.cb = { mip: true, solutions: !!cb.solutions };
+                msg.cb = { mip: true, solutions: !!cb.solutions, initialSolution: cb.initialSolution };
             }
             work.push({ resolve, reject, cb: cb.call });
             wkr.postMessage(msg);

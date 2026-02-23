@@ -102,6 +102,7 @@ const glpk = async function (options = null) {
         solve_lp_itlim = cwrap('solve_lp_itlim', 'number', ['number', 'number']),
         glp_ios_reason = cwrap('glp_ios_reason', 'number', ['number']),
         glp_ios_mip_gap = cwrap('glp_ios_mip_gap', 'number', ['number']),
+        glp_ios_heur_sol = cwrap('glp_ios_heur_sol', 'number', ['number', 'number']),
         solve_mip_with_cb = cwrap('solve_mip_with_cb', 'number', [
             'number',
             'number',
@@ -308,10 +309,30 @@ const glpk = async function (options = null) {
             if (opt.cb && opt.cb.call && typeof opt.cb.call === 'function') {
                 const call = opt.cb.call;
                 const wantSolutions = !!opt.cb.solutions;
+                const initialSolution = opt.cb.initialSolution || null;
+                let heurInjected = false;
                 const cbPtr = addFunction((T, _info) => {
-                    if (glp_ios_reason(T) === GLP_IBINGO) {
+                    const reason = glp_ios_reason(T);
+                    if (reason === GLP_IHEUR && initialSolution && !heurInjected) {
+                        // Auto-inject initial solution before forwarding to user callback
+                        heurInjected = true;
+                        const numCols = glp_get_num_cols(P);
+                        const arr = new Float64Array(numCols + 1);
+                        for (let j = 1; j <= numCols; j++) {
+                            const colName = glp_get_col_name(P, j);
+                            if (colName in initialSolution) {
+                                arr[j] = initialSolution[colName];
+                            }
+                        }
+                        const ptr = _malloc(arr.byteLength);
+                        writeArrayToMemory(new Uint8Array(arr.buffer), ptr);
+                        glp_ios_heur_sol(T, ptr);
+                        _free(ptr);
+                        return;
+                    }
+                    if (reason === GLP_IBINGO) {
                         const result = {
-                            reason: glp_ios_reason(T),
+                            reason,
                             status: glp_mip_status(P),
                             z: glp_mip_obj_val(P),
                             mipgap: glp_ios_mip_gap(T),
@@ -330,6 +351,32 @@ const glpk = async function (options = null) {
                         } else {
                             call(result);
                         }
+                    } else if (reason === GLP_IHEUR) {
+                        let active = true;
+                        const result = {
+                            reason,
+                            status: glp_mip_status(P),
+                            z: glp_mip_obj_val(P),
+                            mipgap: glp_ios_mip_gap(T),
+                            heurSol: (vars) => {
+                                if (!active) throw new Error('heurSol() must be called during the callback');
+                                const numCols = glp_get_num_cols(P);
+                                const arr = new Float64Array(numCols + 1); // 1-indexed, element 0 unused
+                                for (let j = 1; j <= numCols; j++) {
+                                    const name = glp_get_col_name(P, j);
+                                    if (name in vars) {
+                                        arr[j] = vars[name];
+                                    }
+                                }
+                                const ptr = _malloc(arr.byteLength);
+                                writeArrayToMemory(new Uint8Array(arr.buffer), ptr);
+                                const rc = glp_ios_heur_sol(T, ptr);
+                                _free(ptr);
+                                return rc;
+                            }
+                        };
+                        call(result);
+                        active = false;
                     }
                 }, 'vii');
                 try {
