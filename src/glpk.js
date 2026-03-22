@@ -364,11 +364,7 @@ const glpk = async function (options = null) {
                             dual: get_dual(P),
                             rows: opt.rows ? get_rows(P) : undefined
                         };
-                        call({
-                            name,
-                            time: (new Date().getTime() - start) / 1000,
-                            result: _ret
-                        });
+                        call(_ret);
                         if (
                             status === GLP_OPT ||
                             status === GLP_NOFEAS ||

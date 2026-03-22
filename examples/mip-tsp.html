@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html>
+    <head>
+        <title>glpk.js MIP TSP Example</title>
+        <meta charset="utf-8">
+        <style>
+            .chart {
+                display: flex;
+                align-items: flex-end;
+                height: 200px;
+                gap: 2px;
+                border: 1px solid #ccc;
+                padding: 5px;
+                margin: 10px 0;
+            }
+            .bar {
+                flex: 1;
+                background: steelblue;
+                min-height: 1px;
+            }
+            table { border-collapse: collapse; margin: 10px 0; }
+            td, th { border: 1px solid #ccc; padding: 4px 8px; text-align: right; }
+            th { background: #f5f5f5; }
+        </style>
+    </head>
+    <body>
+        <h3>MIP: Travelling Salesman Problem (15 cities, MTZ formulation)</h3>
+        <p>Incumbents: <span id="incumbents">0</span> | Best tour: <span id="objective">-</span> | MIP gap: <span id="gap">-</span></p>
+        <div class="chart" id="chart"></div>
+        <table id="log"><tr><th>#</th><th>Tour length</th><th>MIP gap</th></tr></table>
+        <pre id="out"></pre>
+        <script type="module" src="mip-tsp.js"></script>
+    </body>
+</html>

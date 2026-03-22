@@ -39,6 +39,34 @@ tape('test LP/MIP & compare against native node-glpk', { timeout: 99999 }, async
     t.end();
 });
 
+tape('LP callback receives unwrapped result with z and status at top level', { timeout: 99999 }, async (t) => {
+    /** @type {import('../src/glpk.d.ts').GLPK} */
+    const glpk = await GLPK();
+    const lp = JSON.parse(fs.readFileSync(`${__dirname}/data/diet_large.json`).toString());
+    const callbacks = [];
+    glpk.solve(lp, {
+        msglev: glpk.GLP_MSG_OFF,
+        cb: {
+            call: (res) => {
+                callbacks.push(res);
+            },
+            each: 10
+        }
+    });
+
+    t.ok(callbacks.length > 0, `Received ${callbacks.length} LP callback(s)`);
+
+    for (const res of callbacks) {
+        t.ok(typeof res.z === 'number', 'LP callback has z at top level');
+        t.ok(typeof res.status === 'number', 'LP callback has status at top level');
+        t.ok(typeof res.vars === 'object' && res.vars !== null, 'LP callback has vars at top level');
+        t.equal(res.result, undefined, 'LP callback does not wrap in result');
+        t.equal(res.name, undefined, 'LP callback does not have name');
+    }
+
+    t.end();
+});
+
 tape('MIP callback receives scalars without solutions flag', { timeout: 99999 }, async (t) => {
     /** @type {import('../src/glpk.d.ts').GLPK} */
     const glpk = await GLPK();

@@ -29,7 +29,7 @@ export interface Options {
     rows?: boolean; /* include constraint/row values in result, default false */
     cb?: {
         /* callback called at each 'each' iteration (LP only, ignored for MIP). Note: presol is disabled when cb is supplied. */
-        call(result: Result): void;
+        call(result: LPCallbackResult): void;
         each: number;
     } | {
         /* Called when the MIP solver finds a better integer feasible solution */
@@ -48,6 +48,14 @@ export interface Result {
         dual?: { [key: string]: number }; /* simplex only */
         rows?: { [key: string]: number }; /* constraint values, when rows option is true */
     };
+}
+
+export interface LPCallbackResult {
+    status: number;
+    z: number;
+    vars: { [key: string]: number };
+    dual?: { [key: string]: number };
+    rows?: { [key: string]: number };
 }
 
 export interface MIPCallbackResult {
